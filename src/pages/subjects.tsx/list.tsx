@@ -20,17 +20,67 @@ import { useMemo, useState } from "react";
 
 const SubjectsList = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDepartments, setSelectedDepartments] = useState("all");
+  const [selectedDepartment, setSelectedDepartment] = useState("all");
+
+  const departmentFilters =
+    selectedDepartment === "all"
+      ? []
+      : [
+          {
+            field: "department",
+            operator: "eq" as const,
+            value: selectedDepartment,
+          },
+        ];
+
+  const searchFilter = searchQuery
+    ? [
+        {
+          field: "name",
+          operator: "contains" as const,
+          value: searchQuery,
+        },
+      ]
+    : [];
 
   const subjectTable = useTable<Subject>({
     columns: useMemo<ColumnDef<Subject>[]>(
       () => [
         {
           id: "code",
-          accessKey: "code",
+          accessorKey: "code",
           size: 100,
           header: () => <p className="column-title ml-2">Code</p>,
           cell: ({ getValue }) => <Badge> {getValue<string>()}</Badge>,
+        },
+        {
+          id: "name",
+          accessorKey: "name",
+          size: 200,
+          header: () => <p className="column-title ml-2">Name</p>,
+          cell: ({ getValue }) => (
+            <span className="text-foreground">{getValue<string>()}</span>
+          ),
+          filterFn: "includesString",
+        },
+        {
+          id: "department",
+          accessorKey: "department",
+          size: 150,
+          header: () => <p className="column-title ml-2">Department</p>,
+          cell: ({ getValue }) => (
+            <Badge variant="secondary"> {getValue<string>()}</Badge>
+          ),
+        },
+
+        {
+          id: "description",
+          accessorKey: "description",
+          size: 150,
+          header: () => <p className="column-title ml-2">Description</p>,
+          cell: ({ getValue }) => (
+            <span className="truncate line-clamp-2">{getValue<string>()}</span>
+          ),
         },
       ],
       [],
@@ -39,8 +89,15 @@ const SubjectsList = () => {
     refineCoreProps: {
       resource: "subjects",
       pagination: { pageSize: 10, mode: "server" },
-      filters: {},
-      sorters: {},
+      filters: { permanent: [...departmentFilters, ...searchFilter] },
+      sorters: {
+        initial: [
+          {
+            field: "id",
+            order: "desc",
+          },
+        ],
+      },
     },
   });
 
@@ -63,8 +120,8 @@ const SubjectsList = () => {
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
             <Select
-              value={selectedDepartments}
-              onValueChange={setSelectedDepartments}
+              value={selectedDepartment}
+              onValueChange={setSelectedDepartment}
             >
               <SelectTrigger>
                 <SelectValue placeholder={"Filter by department"} />
